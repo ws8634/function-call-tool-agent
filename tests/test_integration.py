@@ -94,3 +94,18 @@ class TestMainIntegration:
         
         assert result.returncode == 0
         assert "[FINAL]" in result.stdout
+    
+    def test_message_parameter_applies_to_stub_mode(self):
+        custom_message = "My custom user message for testing."
+        result = subprocess.run(
+            [sys.executable, str(self.main_py), "--message", custom_message],
+            cwd=str(self.project_root),
+            capture_output=True,
+            text=True,
+            env=self.env
+        )
+        
+        assert result.returncode == 0
+        assert "[TOOL CALL] calculate" in result.stdout
+        assert "[FINAL]" in result.stdout
+        assert "离线桩模型" in result.stdout

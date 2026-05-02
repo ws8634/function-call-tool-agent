@@ -62,28 +62,32 @@ def format_output(result: AgentRunResult) -> None:
         print(f"[TRACE] Max rounds reached: {Config.DEFAULT_MAX_ROUNDS}", file=sys.stderr)
 
 
-def run_stub_demo() -> int:
+def run_stub_demo(user_message: Optional[str] = None) -> int:
     model = DemoStubChatModel()
-    user_message = "你好，请帮我计算 2 + 3 * 4，然后搜索一下 Python 相关的信息。"
+    default_message = "你好，请帮我计算 2 + 3 * 4，然后搜索一下 Python 相关的信息。"
+    actual_message = user_message if user_message is not None else default_message
     
-    result = run_agent(model, user_message)
+    result = run_agent(model, actual_message)
     format_output(result)
     
     return result.exit_code
 
 
-def run_max_rounds_demo() -> int:
+def run_max_rounds_demo(user_message: Optional[str] = None) -> int:
     model = MaxRoundsStubChatModel(rounds_to_generate=Config.DEFAULT_MAX_ROUNDS + 2)
-    user_message = "Keep calling tools forever."
+    default_message = "Keep calling tools forever."
+    actual_message = user_message if user_message is not None else default_message
     
-    result = run_agent(model, user_message)
+    result = run_agent(model, actual_message)
     format_output(result)
     
     return result.exit_code
 
+
+DEFAULT_REAL_USER_MESSAGE = "你好，请帮我计算 1 + 1。"
 
 def run_real_model(
-    user_message: str,
+    user_message: Optional[str] = None,
     system_message: Optional[str] = None,
     api_key: Optional[str] = None,
     base_url: Optional[str] = None,
@@ -94,10 +98,11 @@ def run_real_model(
         base_url=base_url,
         model_name=model_name
     )
+    actual_message = user_message if user_message is not None else DEFAULT_REAL_USER_MESSAGE
     
     result = run_agent(
         model=model,
-        user_message=user_message,
+        user_message=actual_message,
         system_message=system_message
     )
     format_output(result)
@@ -125,14 +130,14 @@ def main():
     parser.add_argument(
         "--message",
         type=str,
-        default="你好，请帮我计算 1 + 1。",
-        help="User message to send (for real model)"
+        default=None,
+        help="User first message (applies to both stub and real mode)"
     )
     parser.add_argument(
         "--system-message",
         type=str,
         default=None,
-        help="Custom system message (replaces default first message)"
+        help="Custom system prompt (separate from user message)"
     )
     parser.add_argument(
         "--api-key",
@@ -160,7 +165,7 @@ def main():
         sys.exit(0)
     
     if args.max_rounds:
-        exit_code = run_max_rounds_demo()
+        exit_code = run_max_rounds_demo(user_message=args.message)
         sys.exit(exit_code)
     
     if args.real:
@@ -173,7 +178,7 @@ def main():
         )
         sys.exit(exit_code)
     
-    exit_code = run_stub_demo()
+    exit_code = run_stub_demo(user_message=args.message)
     sys.exit(exit_code)
 
 
